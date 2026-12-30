@@ -1,0 +1,52 @@
+CREATE DATABASE IF NOT EXISTS digital_wallet;
+USE digital_wallet;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS wallets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  balance DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_wallets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  wallet_id INT NOT NULL,
+  type ENUM('CREDIT', 'DEBIT') NOT NULL,
+  action ENUM('DEPOSIT', 'TRANSFER_IN', 'TRANSFER_OUT', 'WITHDRAW') NOT NULL,
+  amount DECIMAL(15, 2) NOT NULL,
+  currency VARCHAR(10) NOT NULL,
+  converted_amount DECIMAL(15, 2) NOT NULL,
+  exchange_rate DECIMAL(12, 6) NOT NULL DEFAULT 1.000000,
+  amount_usd DECIMAL(15, 2) NOT NULL,
+  related_wallet_id INT NULL,
+  description VARCHAR(255) NULL,
+  is_flagged BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_transactions_wallet FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE CASCADE,
+  CONSTRAINT fk_transactions_related_wallet FOREIGN KEY (related_wallet_id) REFERENCES wallets(id) ON DELETE SET NULL,
+  INDEX idx_wallet_created (wallet_id, created_at)
+);
+
+CREATE TABLE IF NOT EXISTS fraud_alerts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  wallet_id INT NOT NULL,
+  transaction_id INT NULL,
+  reason VARCHAR(255) NOT NULL,
+  amount_usd DECIMAL(15, 2) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_fraud_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_fraud_wallet FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE CASCADE,
+  CONSTRAINT fk_fraud_tx FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
+);
